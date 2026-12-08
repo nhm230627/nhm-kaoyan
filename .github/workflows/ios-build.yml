@@ -154,27 +154,44 @@ jobs:
       #   2026-11-03 的 run 68 在「跑单元测试」这一步卡了 30 分钟不动，导致后面的截图与上传
       #   全部没机会执行，白等一轮。截图是看界面必需的东西，测试卡住不该拖累它，所以先截图、
       #   先上传，最后再跑测试。再加 timeout-minutes 兜底：卡住最多 15 分钟就被杀掉，job 能收尾。
-      - name: 验证模拟器安装与登录页启动
+      - name: 打包模拟器构建
         if: ${{ startsWith(github.ref_name, 'ios/review-build-') }}
-        env:
-          DEVICE: ${{ steps.pick.outputs.udid }}
-        run: |
-          xcrun simctl boot "$DEVICE"
-          xcrun simctl bootstatus "$DEVICE" -b
-          xcrun simctl install "$DEVICE" build/Build/Products/Debug-iphonesimulator/FuShiZhuan.app
-          xcrun simctl launch "$DEVICE" com.fushizhuan.app
-          sleep 4
-          xcrun simctl io "$DEVICE" screenshot build/login.png
-          ditto -c -k --keepParent build/Build/Products/Debug-iphonesimulator/FuShiZhuan.app build/yoe-simulator.zip
+        run: ditto -c -k --keepParent build/Build/Products/Debug-iphonesimulator/FuShiZhuan.app build/yoe-simulator.zip
 
-      - name: 上传模拟器安装包与登录页
+      - name: 上传模拟器安装包
         if: ${{ startsWith(github.ref_name, 'ios/review-build-') }}
         uses: actions/upload-artifact@v4
         with:
           name: yoe-ios-simulator
-          path: |
-            app/build/yoe-simulator.zip
-            app/build/login.png
+          path: app/build/yoe-simulator.zip
+          if-no-files-found: error
+
+      - name: 验证模拟器安装与登录页启动
+        if: ${{ startsWith(github.ref_name, 'ios/review-build-') }}
+        timeout-minutes: 4
+        env:
+          DEVICE: ${{ steps.pick.outputs.udid }}
+        run: |
+          xcrun simctl boot "$DEVICE" || true
+          installed=false
+          for attempt in $(seq 1 30); do
+            if xcrun simctl install "$DEVICE" build/Build/Products/Debug-iphonesimulator/FuShiZhuan.app; then
+              installed=true
+              break
+            fi
+            sleep 3
+          done
+          "$installed"
+          xcrun simctl launch "$DEVICE" com.fushizhuan.app
+          sleep 4
+          xcrun simctl io "$DEVICE" screenshot build/login.png
+
+      - name: 上传登录页截图
+        if: ${{ startsWith(github.ref_name, 'ios/review-build-') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: yoe-ios-login
+          path: app/build/login.png
           if-no-files-found: error
 
       - name: 运行原生 Debug 测试
