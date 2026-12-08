@@ -15,7 +15,7 @@ final class SmokeUITests: XCTestCase {  // 冒烟测试集
     /// 带启动参数冷启一次
     private func launch(_ args: [String] = []) -> XCUIApplication {  // 启动 App
         let app = XCUIApplication()  // 新的 App 句柄
-        app.launchArguments = args  // 传启动参数（-startTab / -startShot）
+        app.launchArguments = ["-yoe-local-preview"] + args
         app.launch()  // 真正启动
         return app  // 返回句柄
     }  // launch 结束

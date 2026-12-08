@@ -50,15 +50,14 @@ final class SnapshotStore {  // 快照存储
                 encoder.dateEncodingStrategy = .iso8601  // 日期 ISO8601
                 encoder.outputFormatting = [.prettyPrinted, .sortedKeys]  // 好看且稳定
                 let data = try encoder.encode(snapshot)  // 编码
+                try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
 
                 if FileManager.default.fileExists(atPath: fileURL.path) {  // 已有主文件
                     try? FileManager.default.removeItem(at: backupURL)  // 删旧备份
                     try? FileManager.default.copyItem(at: fileURL, to: backupURL)  // 主文件转备份
                 }  // 分支结束
 
-                let tmp = fileURL.appendingPathExtension("tmp")  // 临时文件名
-                try data.write(to: tmp, options: .atomic)  // 原子写临时文件
-                _ = try FileManager.default.replaceItemAt(fileURL, withItemAt: tmp)  // 原子替换
+                try data.write(to: fileURL, options: .atomic)
             } catch {  // 写失败
                 NSLog("[SnapshotStore] save failed: \(error)")  // 留痕，不崩 App
             }  // 分支结束

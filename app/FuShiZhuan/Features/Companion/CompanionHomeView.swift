@@ -126,15 +126,27 @@ struct CompanionHomeView: View {  // 伙伴页
             actions  // 三个按钮
 
             NavigationLink {  // 广场入口
-                PlazaView()  // 广场（画布版，多宠物同场）
+                if let session = YoeAccount.cachedSession() {
+                    YoeTownWebView(session: session).navigationTitle("3D 广场").navigationBarTitleDisplayMode(.inline)
+                } else {
+                    PlazaView()
+                }
             } label: {  // 入口外观
                 entryRow(icon: "bubble.left.and.bubble.right.fill",  // 图标
                          title: "广场 · 研友都在这里",  // 主标题（样板原话）
-                         subtitle: "宠物同场 · 可组队刷副本",  // 副标题
+                         subtitle: "逛广场、自习和花田",
                          tint: Color.appBrand,  // 图标底色
                          bg: [Color(hex: 0xEEF4FF), Color(hex: 0xF4F0FF)])  // 渐变底
             }  // 链接结束
             .buttonStyle(.plain)  // 去掉系统样式
+
+            if YoeAccount.cachedSession() != nil {
+                NavigationLink { YoeCommunityView() } label: {
+                    entryRow(icon: "person.2.fill", title: "研友社区", subtitle: "公开讨论与账号私信",
+                             tint: Color.appBrand, bg: [Color(hex: 0xEEF4FF), Color(hex: 0xF4F0FF)])
+                }
+                .buttonStyle(.plain)
+            }
 
             Button {  // 拨穗入口
                 if app.stage == .master {  // 到硕士了才能拨

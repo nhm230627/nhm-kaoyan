@@ -5,6 +5,7 @@ import SwiftUI  // 界面框架
 
 struct ProfileView: View {  // 我的页
     @Environment(AppState.self) private var app  // 全局状态
+    var accountSettings: YoeAccountSettings?
     @State private var showResetConfirm = false  // 是否弹重置确认
     @State private var exportURL: URL?  // 导出的临时文件地址
     @AppStorage("app.pet.static3D") private var static3D = false  // 与伙伴页共用同一个键
@@ -125,9 +126,9 @@ struct ProfileView: View {  // 我的页
                 .buttonStyle(.plain)  // 不用默认高亮
                 Divider()  // 分隔线
                 NavigationLink {  // 隐私与协议
-                    LegalView()  // 隐私政策与用户协议
+                    if let accountSettings { accountSettings } else { LegalView() }
                 } label: {  // 行外观
-                    linkRow(icon: "hand.raised.fill", title: "隐私与协议", detail: "我们收集什么、数据存在哪")  // 行内容
+                    linkRow(icon: "hand.raised.fill", title: "账号与隐私", detail: "协议、退出与注销")
                 }  // 链接结束
                 .buttonStyle(.plain)  // 不用默认高亮
             }  // 排列结束
@@ -258,8 +259,7 @@ struct ProfileView: View {  // 我的页
 
     private func makeExportFile() -> URL? {  // 把当前数据写成一个临时 JSON 文件
         guard let data = app.exportJSON() else { return nil }  // 编码失败就不给入口
-        let url = FileManager.default.temporaryDirectory  // 用临时目录
-            .appendingPathComponent("fushizhuan-data.json")  // 固定文件名
+        guard let url = YoeAccount.cachedSession()?.exportURL else { return nil }
         do {  // 尝试写入
             try data.write(to: url, options: .atomic)  // 原子写，避免半截文件
             return url  // 写成功返回地址
@@ -270,7 +270,7 @@ struct ProfileView: View {  // 我的页
 
     private var aboutCard: some View {  // 关于区
         VStack(alignment: .leading, spacing: Space.xxs) {  // 纵向排列
-            Text("复试专 · 0.1.0（骨架版）")  // 版本号
+            Text("研忆 Yoe")
             Text("面试导师为 AI 模拟角色，非真实导师；评分是训练量表，不是院校官方评分。")  // 角色与量表声明
             Text("复试人数与时长要求依教育部《2026 年全国硕士研究生招生工作管理规定》。")  // 政策依据
         }  // 排列结束

@@ -11,12 +11,12 @@ enum AppConfig {                                                      // 全局�
            let url = URL(string: raw) {                               // 能转成 URL
             return url                                                // 用配置值
         }                                                             // 分支结束
-        return URL(string: "http://127.0.0.1:4318")!                  // 默认本机调试地址
+        return YoeAccount.origin
     }                                                                 // 属性结束
 
     /// 客户端令牌，必须与 BFF 的 SERVICE_TOKEN 一致
     static var serviceToken: String {                                 // 请求令牌
-        (Bundle.main.object(forInfoDictionaryKey: "BFFServiceToken") as? String) ?? "dev-token-change-me" // 缺省用开发令牌
+        (Bundle.main.object(forInfoDictionaryKey: "BFFServiceToken") as? String) ?? ""
     }                                                                 // 属性结束
 
     /// 设备唯一标识。首次生成后持久化，用于服务端限流

@@ -588,8 +588,14 @@ struct PlazaView: View {  // 广场
 
             Spacer()  // 撑开
 
+            NavigationLink("聊天") { YoeTownChatView() }
+                .font(.system(size: 11.5, weight: .semibold))
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(Capsule().fill(Color.white.opacity(0.86)))
+
             NavigationLink {  // 论坛
-                CommunityView()  // 研友论坛
+                YoeCommunityView()
             } label: {  // 外观
                 Text("论坛").font(.system(size: 11.5, weight: .semibold))  // 文案
                     .foregroundStyle(Color(hex: 0x2B54E8))  // 品牌蓝

@@ -35,6 +35,7 @@ enum AppTab: String, CaseIterable, Identifiable {  // Tab 枚举
 }  // AppTab 结束
 
 struct RootView: View {  // 根视图
+    var accountSettings: YoeAccountSettings?
     @Environment(AppState.self) private var app  // 注入全局状态
     @State private var tab: AppTab = RootView.initialTab  // 当前 Tab（可用启动参数指定，见下）
     @State private var shot: Shot? = RootView.initialShot  // 截图用：启动即弹开的子页面
@@ -116,7 +117,7 @@ struct RootView: View {  // 根视图
             .tag(AppTab.companion)  // 绑定值
 
             NavigationStack {  // 我的栈
-                ProfileView()  // 我的页
+                ProfileView(accountSettings: accountSettings)  // 我的页
             }  // 栈结束
             .tabItem { Label(AppTab.profile.title, systemImage: AppTab.profile.icon) }  // 我的标签
             .tag(AppTab.profile)  // 绑定值
@@ -200,7 +201,7 @@ struct RootView: View {  // 根视图
         case .tracksheet:  // 方向选择层
             TrackPickerSheet()  // 直接铺满整屏截（正常是从胶囊弹出的 sheet）
         case .community:  // 研友论坛
-            CommunityView()  // 帖子流
+            if accountSettings == nil { CommunityView() } else { YoeCommunityView() }
         case .post:  // 帖子详情
             if let first = CommunitySeed.posts.first {  // 拿第一条种子帖
                 PostDetailView(post: first)  // 直接看详情

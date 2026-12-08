@@ -50,6 +50,11 @@ struct RemoteCoachService: CoachAsking {  // 打 BFF 的实现
     }  // Body 结束
 
     func ask(question: String, context: String) async throws -> CoachReply {  // 问一次
+        if baseURL == YoeAccount.origin {
+            return try await YoeAI.json(CoachReply.self,
+                instruction: "你是研忆备考教练。用中文给出可执行的学习建议。只返回 JSON，包含 reply 字符串、actions 数组（每项含 title 和 detail 字符串），可包含 confidence。",
+                input: JSONEncoder().encode(Body(question: question, context: context)))
+        }
         guard let url = URL(string: "/v1/coach", relativeTo: baseURL) else {  // 拼地址
             throw AppError.network("服务地址不合法")  // 地址错误
         }  // 分支结束

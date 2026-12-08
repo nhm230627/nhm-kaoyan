@@ -26,6 +26,11 @@ struct QuizExplainService {  // 讲题服务
     private let deviceID = AppConfig.deviceID  // 设备标识
 
     func explain(_ body: QuizExplainRequest) async throws -> QuizExplainResponse {  // 请求讲解
+        if baseURL == YoeAccount.origin {
+            return try await YoeAI.json(QuizExplainResponse.self,
+                instruction: "结合题库答案与解析解释这道考研题。只返回 JSON，含 explain 字符串、keyPoints 字符串数组，可包含 hook 和 disclaimer。发现题库中的信息不充分时请说明。",
+                input: JSONEncoder().encode(body))
+        }
         guard let url = URL(string: "/v1/quiz/explain", relativeTo: baseURL) else {  // 拼地址
             throw AppError.network("服务地址不合法")  // 地址错误
         }  // 分支结束

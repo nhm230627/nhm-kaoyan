@@ -39,6 +39,23 @@ struct RemoteInterviewService: InterviewService {                     // 真实�
         path: String,                                                 // 接口路径
         body: Body                                                    // 请求体
     ) async throws -> Response {                                       // 返回解码结果
+        if baseURL == YoeAccount.origin {
+            let instruction: String
+            switch path {
+            case "/v1/interview/turn":
+                instruction = "你是考研复试模拟导师。结合方向、环节和历史问答出一道问题。只返回 JSON，包含 requestId、question 字符串与 knowledgePoints 字符串数组。"
+            case "/v1/interview/evaluate":
+                instruction = "给出考研复试训练评分。只返回 JSON，含 requestId、evaluation、improvements、confidence、uncertainty。evaluation 的每项含 score、evidence、comment，evidence 必须是作答原文中的连续文字。improvements 每项含 issue、example、rewrite。不得预测录取。"
+            default:
+                instruction = "总结这场考研复试练习。只返回 JSON，可包含 headline、perQuestion、topActions、confidence、uncertainty、disclaimer。每个 perQuestion 项含 question、yourPoints、missingPoints、followUpExposed。每个 topActions 项含 action、why、howToCheck。不得预测录取。"
+            }
+            let input = try JSONEncoder().encode(body)
+            guard var payload = try JSONSerialization.jsonObject(with: input) as? [String: Any] else {
+                throw AppError.dataCorrupted("面试请求不完整")
+            }
+            payload.removeValue(forKey: "sessionId")
+            return try await YoeAI.json(Response.self, instruction: instruction, input: JSONSerialization.data(withJSONObject: payload))
+        }
         guard let url = URL(string: path, relativeTo: baseURL) else {  // 拼地址
             throw AppError.network("服务地址不合法")                    // 地址错误
         }                                                             // 分支结束

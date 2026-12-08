@@ -28,6 +28,16 @@ require_mac() {
 
 require_mac
 
+mode="${1:-build}"
+if [[ "$mode" == archive ]]; then
+  : "${YOE_APPLE_TEAM_ID:?请设置 Apple Developer Team ID}"
+  : "${YOE_BUNDLE_ID:?请设置 Apple 登记的 Bundle ID}"
+  if [[ "$YOE_BUNDLE_ID" == com.fushizhuan.app ]]; then
+    echo '请使用研忆在 Apple 登记的 Bundle ID。' >&2
+    exit 1
+  fi
+fi
+
 # 1. 生成工程
 if ! command -v xcodegen >/dev/null 2>&1; then
   echo "✗ 缺少 xcodegen。先执行：brew install xcodegen" >&2
@@ -35,6 +45,14 @@ if ! command -v xcodegen >/dev/null 2>&1; then
 fi
 log "生成 Xcode 工程"
 xcodegen generate
+
+if [[ "$mode" == archive ]]; then
+  log "创建 iPhone 发行归档"
+  xcodebuild -project "$PROJECT" -scheme "$SCHEME" -configuration Release \
+    -destination 'generic/platform=iOS' -archivePath "$DERIVED/研忆Yoe.xcarchive" \
+    YOE_APPLE_TEAM_ID="$YOE_APPLE_TEAM_ID" YOE_BUNDLE_ID="$YOE_BUNDLE_ID" archive
+  exit 0
+fi
 
 # 2. 编译
 log "编译 $SCHEME"
@@ -69,7 +87,7 @@ case "${1:-build}" in
 
     log "安装并启动"
     xcrun simctl install booted "$APP_PATH"
-    xcrun simctl launch booted "$BUNDLE_ID"
+    xcrun simctl launch booted "$BUNDLE_ID" -yoe-local-preview
 
     if [[ "${1}" == "screenshot" ]]; then
       sleep 3

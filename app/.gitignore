@@ -1,6 +1,7 @@
 # 密钥与证书：绝不进仓库
 *.key
 *.p12
+*.p8
 *.mobileprovision
 deepseek.key
 Secrets.plist

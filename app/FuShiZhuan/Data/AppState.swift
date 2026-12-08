@@ -723,4 +723,9 @@ final class AppState {  // 全局状态类
         data = .fresh()  // 回到全新档案
         scheduleSave()  // 写一份新的
     }  // 方法结束
+
+    func purgeSnapshot() {
+        saveTask?.cancel()
+        store.reset()
+    }
 }  // AppState 结束

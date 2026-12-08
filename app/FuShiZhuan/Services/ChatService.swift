@@ -8,6 +8,7 @@ import Foundation  // 基础库
 
 struct ChatMessage: Codable, Identifiable, Equatable {  // 一条对话消息
     enum Role: String, Codable {  // 角色
+        case system
         case user  // 用户
         case assistant  // 学伴
     }  // Role 结束
@@ -57,6 +58,9 @@ struct RemoteChatService: ChatReplying {  // 打 BFF 的实现
     }  // Body 结束
 
     func reply(to messages: [ChatMessage]) async throws -> String {  // 发一组消息
+        if baseURL == YoeAccount.origin {
+            return try await YoeAI.reply(Array(messages.suffix(8)))
+        }
         guard let url = URL(string: "/v1/chat", relativeTo: baseURL) else {  // 拼地址
             throw AppError.network("服务地址不合法")  // 地址错误
         }  // 分支结束

@@ -55,30 +55,30 @@ targets:
         # 非 ASCII 的产物名对签名脚本、CI 打包也是隐患，所以这里一律用 FuShiZhuan。
         # 用户看到的名字由下面 info.properties 里的 CFBundleDisplayName 决定，仍是「复试专」。
         PRODUCT_NAME: FuShiZhuan
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: "1"
         TARGETED_DEVICE_FAMILY: "1"       # 仅 iPhone，先把手机做透
         SUPPORTS_MACCATALYST: NO
         GENERATE_INFOPLIST_FILE: NO
+      configs:
+        Release:
+          DEVELOPMENT_TEAM: "$(YOE_APPLE_TEAM_ID)"
+          PRODUCT_BUNDLE_IDENTIFIER: "$(YOE_BUNDLE_ID)"
     # Info.plist 由 XcodeGen 生成，下面的 key 全部写进 plist。
     # 不要同时开 GENERATE_INFOPLIST_FILE，否则两套 plist 会打架。
     info:
       path: FuShiZhuan/Resources/Info.plist
       properties:
-        CFBundleDisplayName: 复试专
+        CFBundleDisplayName: 研忆 Yoe
         UILaunchScreen: {}
         UIUserInterfaceStyle: Automatic
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         # 阶段 3 语音作答必需，提前声明，避免上线前临时改工程重新审核
-        NSMicrophoneUsageDescription: 用于模拟面试的语音作答，录音只在本机处理，不上传服务器。
-        NSSpeechRecognitionUsageDescription: 用于把你的回答转成文字，语音不会被保存或上传。
-        # BFF 服务地址。模拟器填 127.0.0.1 即可；真机必须换成 Mac 的局域网 IP（如 http://192.168.1.5:4318）
-        # 上线前换成 https 域名，App Transport Security 要求 HTTPS，HTTP 只用于本地调试
-        BFFBaseURL: http://127.0.0.1:4318
-        # 客户端令牌，必须与 server 的 SERVICE_TOKEN 完全一致，不一致会一律 401
-        # 注意：这是开发期固定令牌，能从安装包里读出来，上线前必须换成登录后下发的短期用户令牌
-        BFFServiceToken: dev-token-change-me
+        NSMicrophoneUsageDescription: 用于将复试练习中的语音作答转为文字。也可以直接输入文字。
+        NSSpeechRecognitionUsageDescription: 将复试练习中的语音作答在设备上转为文字。
+        BFFBaseURL: https://yanyiyoe.com
         # true = 全部走本地 Mock（不联网、不烧额度、只验界面）；false = 走真实 BFF
         UseMockService: false
         # 只用了系统 HTTPS 加密，不属于需要提交出口合规证明的情形

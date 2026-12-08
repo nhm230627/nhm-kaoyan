@@ -39,6 +39,7 @@ enum Feature: String, Codable, CaseIterable, Identifiable {  // 可限制的能�
 enum Plan: String, Codable, CaseIterable, Identifiable {  // 订阅档位
     case free  // 免费
     case monthly  // 月付
+    case subscription
     case yearly  // 年付
     case lifetime  // 永久
 
@@ -48,6 +49,7 @@ enum Plan: String, Codable, CaseIterable, Identifiable {  // 订阅档位
         switch self {  // 按档位分支
         case .free: "免费版"  // 免费
         case .monthly: "连续月付"  // 月付
+        case .subscription: "学习会员"
         case .yearly: "连续年付"  // 年付
         case .lifetime: "永久"  // 永久
         }  // 分支结束
@@ -75,7 +77,7 @@ struct Entitlement: Codable, Equatable {  // 权益状态
         switch plan {  // 按档位分支
         case .free: return false  // 免费无效
         case .lifetime: return true  // 永久有效
-        case .monthly, .yearly:  // 订阅看到期
+        case .monthly, .yearly, .subscription:  // 订阅看到期
             guard let expiresAt else { return false }  // 没到期时间算过期
             return expiresAt > now  // 未过期才有效
         }  // 分支结束

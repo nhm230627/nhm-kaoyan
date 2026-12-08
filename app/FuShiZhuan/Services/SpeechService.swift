@@ -31,6 +31,10 @@ final class SpeechService {                                         // 语音识
             error = .speechUnavailable("这台设备的中文语音识别暂时不可用") // 明确原因
             return                                                  // 直接退出
         }                                                           // 分支结束
+        guard recognizer.supportsOnDeviceRecognition else {
+            error = .speechUnavailable("此设备暂不支持本机中文转写，请使用文字作答。")
+            return
+        }
 
         let session = AVAudioSession.sharedInstance()               // 取音频会话
         do {                                                        // 配置音频会话
@@ -43,7 +47,7 @@ final class SpeechService {                                         // 语音识
 
         let req = SFSpeechAudioBufferRecognitionRequest()           // 新建识别请求
         req.shouldReportPartialResults = true                       // 边说边出字
-        req.requiresOnDeviceRecognition = recognizer.supportsOnDeviceRecognition // 能在本机识别就不出设备
+        req.requiresOnDeviceRecognition = true
         let input = audio.inputNode                                 // 输入节点
         let format = input.outputFormat(forBus: 0)                  // 设备采样格式
         input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in // 抓音频

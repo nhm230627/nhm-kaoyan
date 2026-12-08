@@ -25,14 +25,8 @@ struct PaywallView: View {                                         // 会员页
         .navigationTitle("会员")                                    // 标题
         .navigationBarTitleDisplayMode(.inline)                    // 小标题
         .task {                                                    // 进入页面
-            await purchase.loadProducts()                          // 拉商品
-            purchase.startObserving { outcome in                   // 监听续期与退款
-                app.applyPurchase(plan: outcome.plan,              // 落库档位
-                                  expiresAt: outcome.expiresAt,    // 到期
-                                  transactionID: outcome.transactionID) // 交易号
-            }                                                      // 监听结束
+            if let current = await purchase.loadProducts() { apply(current) }
         }                                                          // 任务结束
-        .onDisappear { purchase.stopObserving() }                  // 离开停止监听
     }                                                              // body 结束
 
     // MARK: - 当前档位                                                  // 分节：当前
@@ -91,7 +85,7 @@ struct PaywallView: View {                                         // 会员页
                 Card {                                              // 说明卡
                     VStack(alignment: .leading, spacing: Space.xs) { // 纵向排列
                         Text("暂时没有可购买的商品").font(AppFont.section) // 标题
-                        Text("商品需要在 App Store Connect 里创建，并在这里拉到才会显示。现在不显示假价格。") // 说明
+                        Text("可购买的套餐会在开放后显示。")
                             .font(AppFont.caption)                   // 小字
                             .foregroundStyle(Color.textSecondary)    // 次要色
                             .fixedSize(horizontal: false, vertical: true) // 允许换行
@@ -106,12 +100,11 @@ struct PaywallView: View {                                         // 会员页
     }                                                            // planSection 结束
 
     private func productCard(_ product: Product) -> some View {    // 商品卡
-        let plan = PurchaseService.plan(for: product.id) ?? .yearly // 对应档位
-        let owned = app.entitlement.plan == plan && app.entitlement.isActive() // 已经是这一档
+        let owned = purchase.activeProductID == product.id && app.entitlement.isActive()
         return Card {                                              // 卡片
             VStack(alignment: .leading, spacing: Space.s) {         // 纵向排列
                 HStack {                                           // 标题行
-                    Text(plan.title).font(AppFont.section)          // 档位名
+                    Text(product.displayName).font(AppFont.section)
                     Spacer()                                       // 撑开
                     Text(product.displayPrice)                     // 真实价格
                         .font(AppFont.metric)                      // 指标字号
@@ -121,7 +114,11 @@ struct PaywallView: View {                                         // 会员页
                     .font(AppFont.caption)                         // 小字
                     .foregroundStyle(Color.textSecondary)          // 次要色
                     .fixedSize(horizontal: false, vertical: true)  // 允许换行
-                PrimaryButton(title: owned ? "当前就是这一档" : "购买 \(plan.title)", // 按钮文案
+                if let period = product.subscription?.subscriptionPeriod {
+                    Text("每 \(periodText(period))自动续费")
+                        .font(AppFont.caption)
+                }
+                PrimaryButton(title: owned ? "当前就是这一档" : "购买 \(product.displayName)",
                               systemImage: owned ? "checkmark.circle.fill" : "creditcard.fill", // 图标
                               enabled: !owned && purchase.state != .purchasing) { // 已购或支付中禁用
                     buy(product)                                   // 发起购买
@@ -130,14 +127,30 @@ struct PaywallView: View {                                         // 会员页
         }                                                          // 卡片结束
     }                                                              // productCard 结束
 
+    private func periodText(_ period: Product.SubscriptionPeriod) -> String {
+        switch period.unit {
+        case .day: return "\(period.value) 天"
+        case .week: return "\(period.value) 周"
+        case .month: return "\(period.value) 个月"
+        case .year: return "\(period.value) 年"
+        @unknown default: return "期"
+        }
+    }
+
     private func buy(_ product: Product) {                         // 发起购买
         Task {                                                     // 异步
             guard let outcome = await purchase.purchase(product) else { return } // 没买成就结束
-            app.applyPurchase(plan: outcome.plan,                  // 落库档位
-                              expiresAt: outcome.expiresAt,        // 到期
-                              transactionID: outcome.transactionID) // 交易号
+            apply(outcome)
         }                                                          // 任务结束
     }                                                              // buy 结束
+
+    private func apply(_ outcome: PurchaseOutcome) {
+        if outcome.plan.isPaid {
+            app.applyPurchase(plan: outcome.plan, expiresAt: outcome.expiresAt, transactionID: outcome.transactionID)
+        } else if app.entitlement.plan.isPaid {
+            app.revokePurchase()
+        }
+    }
 
     // MARK: - 权益对比                                                  // 分节：权益
 
@@ -181,9 +194,7 @@ struct PaywallView: View {                                         // 会员页
             GhostButton(title: "恢复购买", systemImage: "arrow.clockwise") { // 按钮
                 Task {                                             // 异步
                     guard let outcome = await purchase.restore() else { return } // 没恢复成就结束
-                    app.applyPurchase(plan: outcome.plan,           // 落库
-                                      expiresAt: outcome.expiresAt, // 到期
-                                      transactionID: outcome.transactionID) // 交易号
+                    apply(outcome)
                 }                                                  // 任务结束
             }                                                      // 按钮结束
             Text("换了手机、重装 App 后点这里找回已购买的会员。")              // 说明
@@ -195,15 +206,13 @@ struct PaywallView: View {                                         // 会员页
     private var legalText: some View {                             // 法律文本
         VStack(alignment: .leading, spacing: Space.xxs) {           // 纵向排列
             Text("· 连续订阅会自动续期，价格与周期以上面的商品信息为准。")      // 续期
-            Text("· 取消路径：设置 → Apple ID → 订阅 → 选择「复试专」→ 取消订阅。") // 取消
+            Text("· 取消路径：设置 → Apple 账户 → 订阅 → 选择「研忆 Yoe」→ 取消订阅。")
             Text("· 取消后当前周期内仍可使用，到期不再扣款。")               // 到期
             Text("· 退款请走 Apple 官方渠道：reportaproblem.apple.com。") // 退款
-            NavigationLink {                                       // 进法律页
-                LegalView()                                        // 隐私政策与用户协议
-            } label: {                                             // 链接外观
-                Text("· 查看隐私政策与用户协议 →")                        // 入口文案
-                    .foregroundStyle(Color.appBrand)               // 品牌色
-            }                                                      // 链接结束
+            Link("查看隐私政策与用户协议", destination: YoeAccount.policy)
+                .foregroundStyle(Color.appBrand)
+            Link("Apple 标准使用条款", destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!)
+                .foregroundStyle(Color.appBrand)
         }                                                          // 排列结束
         .font(AppFont.caption)                                     // 小字
         .foregroundStyle(Color.textTertiary)                       // 弱化色
